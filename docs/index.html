@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mixture-of-Chains (MOC) · NeurIPS 2026</title>
+  <meta name="description" content="Mixture-of-Chains: Learning Causal Graphs from Human Knowledge — NeurIPS 2026 Project Page." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Newsreader:opsz,wght@6..72,600;6..72,700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="site-nav">
+    <div class="container nav-inner">
+      <a href="#top" class="nav-brand">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <span>MOC · NeurIPS 2026</span>
+      </a>
+      <nav class="nav-links" aria-label="Page sections">
+        <a href="#overview">Overview</a>
+        <a href="#framework">Framework</a>
+        <a href="#demo">Interactive Demo</a>
+        <a href="#results">Benchmarks</a>
+        <a href="#human-study">Human Study</a>
+        <a href="#theory">Theory</a>
+        <a href="#poster-qr">Poster QR &amp; Cite</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- Hero -->
+    <section class="hero">
+      <div class="container">
+        <div class="venue-badge">
+          <span>40th Conference on Neural Information Processing Systems (NeurIPS 2026)</span>
+        </div>
+
+        <h1 class="hero-title">
+          <span class="accent-word">Mixture-of-Chains</span>: Learning Causal Graphs from Human Knowledge
+        </h1>
+
+        <div class="authors-grid">
+          <div class="author-item">
+            <span class="author-name">Yuantao Wei<sup>*</sup></span>
+            <span class="author-affil">University of Washington</span>
+          </div>
+          <div class="author-item">
+            <span class="author-name">Huiling Liao<sup>*</sup></span>
+            <span class="author-affil">Illinois Institute of Technology</span>
+          </div>
+          <div class="author-item">
+            <span class="author-name">Ryan Feng Lin<sup>*</sup></span>
+            <span class="author-affil">Mississippi State University</span>
+          </div>
+          <div class="author-item">
+            <span class="author-name">Xiaoning Qian</span>
+            <span class="author-affil">Texas A&amp;M University</span>
+          </div>
+          <div class="author-item">
+            <span class="author-name">Shuai Huang<sup>†</sup></span>
+            <span class="author-affil">University of Washington</span>
+          </div>
+        </div>
+        <p class="author-notes">
+          <sup>*</sup>Equal contribution. &nbsp;<sup>†</sup>Corresponding author (<code>shuaih@uw.edu</code>).
+        </p>
+
+        <div class="cta-row">
+          <a class="btn btn-primary" href="#demo">Explore Interactive Demo</a>
+          <a class="btn" href="https://github.com/YuantaoWei/MOC-NeurIPS2026" target="_blank" rel="noopener noreferrer">Code Coming Soon (GitHub)</a>
+          <a class="btn" href="#results">Benchmark Results</a>
+          <a class="btn btn-accent" href="#poster-qr">Poster QR &amp; BibTeX</a>
+        </div>
+
+        <div class="tldr-card">
+          <span class="tldr-label">TL;DR</span>
+          <p>
+            Human causal judgments are <strong>locally coherent</strong>—organized into overlapping mechanistic chains rather than a single global linear order.
+            <strong>Mixture-of-Chains (MOC)</strong> models noisy pairwise human ratings as a mixture of latent causal chains, refines them via node-aware reweighting, and aggregates them into a globally acyclic causal DAG via a Minimum Weighted Feedback Arc Set (MWFAS) backbone.
+          </p>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat-card highlight">
+            <div class="stat-value">68%</div>
+            <div class="stat-label">Expert BIC Win Rate</div>
+            <div class="stat-sub">vs. global order on Asia (p &lt; 0.001)</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value">7 Networks</div>
+            <div class="stat-label">Causal Benchmarks</div>
+            <div class="stat-sub">6 to 27 nodes across 5 domains</div>
+          </div>
+          <div class="stat-card highlight">
+            <div class="stat-value">0.063</div>
+            <div class="stat-label">Asia FPR (&sigma; = 0)</div>
+            <div class="stat-sub">SHD = 7, D<sub>top</sub> = 0, Prec = 0.625</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value">37 Subjects</div>
+            <div class="stat-label">Real Human Study</div>
+            <div class="stat-sub">IRB-exempt Asia &amp; Road Safety</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Overview & Cognitive Motivation -->
+    <section id="overview" class="section">
+      <div class="container">
+        <div class="section-header">
+          <span class="section-kicker">Motivation</span>
+          <h2 class="section-title">Why Single Global Rankings Miss Human Causal Knowledge</h2>
+          <p class="section-lead">
+            Human causal knowledge is an underexplored primary source for structure learning—yet treating judgments as rigid edge constraints or forcing them into one total order induces model misspecification and spurious edges.
+          </p>
+        </div>
+
+        <div class="two-col">
+          <div class="card">
+            <h3 style="margin-top:0; font-family:var(--font-serif);">Abstract &amp; Key Contributions</h3>
+            <p class="abstract-text">
+              Eliciting and using human causal knowledge is challenging because causal beliefs vary across individuals and pairwise judgments can be noisy. Existing methods treat human input as auxiliary priors or assume all judgments follow a single global ordering over all variables. Drawing on cognitive psychology, we observe that human causal reasoning is governed by <em>local coherence</em>: individuals organize knowledge into discrete mechanistic chains that overlap on shared variables while remaining distinct in focus.
+            </p>
+            <div class="pill-list">
+              <div class="pill-item">
+                <span class="pill-num">1</span>
+                <div>
+                  <strong>Structured Human-Data Paradigm</strong>
+                  <span>Treats signed pairwise ratings y<sub>i</sub> &isin; [&minus;c, c] as primary structured observations rather than ad-hoc constraints.</span>
+                </div>
+              </div>
+              <div class="pill-item">
+                <span class="pill-num">2</span>
+                <div>
+                  <strong>Mixture-of-Chains Formulation</strong>
+                  <span>Models responses as weighted sums of overlapping latent causal chains parameterized by sparse node-level potentials &phi;<sub>k</sub>.</span>
+                </div>
+              </div>
+              <div class="pill-item">
+                <span class="pill-num">3</span>
+                <div>
+                  <strong>MOC-Adaptive Algorithm &amp; Theory</strong>
+                  <span>Three-phase discovery, node-aware reweighting, and MWFAS decoding, backed by exact DAG recovery guarantees (Theorem 1).</span>
+                </div>
+              </div>
+              <div class="pill-item">
+                <span class="pill-num">4</span>
+                <div>
+                  <strong>Prior for Low-Sample Observational Discovery</strong>
+                  <span>Substantially boosts NOTEARS, CAM-UV, GES, HC, and DAG-GNN when observational data is scarce (N = 50).</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="figure-card">
+            <img
+              src="assets/negBIC_global_vs_MoC_neurips.png"
+              alt="Comparison between global ordering and chain-based modeling across 37 experts on the Asia network"
+              class="figure-zoomable"
+              data-caption="Figure 1: Comparison between global ordering and chain-based modeling across 37 experts on the Asia network. Points above the diagonal favor Mixture-of-Chains (68% win rate, Wilcoxon p < 0.001)."
+            />
+            <p class="figure-caption">
+              <strong>Figure 1: Global Ordering vs. Chain-Based Modeling.</strong> Across 37 experts on the Asia network, chain-restricted Mixture-of-Chains outperforms a single global linear order on <strong>25 of 37 experts (68%, Wilcoxon p &lt; 0.001)</strong> measured by &minus;BIC<sup>decomp</sup>.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Framework -->
+    <section id="framework" class="section section-alt">
+      <div class="container">
+        <div class="section-header">
+          <span class="section-kicker">Methodology</span>
+          <h2 class="section-title">The Three-Phase MOC Framework</h2>
+          <p class="section-lead">
+            Given elicited pairs {(z<sub>i</sub>, y<sub>i</sub>)}<sub>i=1</sub><sup>n</sup> encoding signed upstream–downstream confidence scores, MOC sequentially discovers latent chains, jointly refines boundary memberships, and decodes a globally consistent DAG.
+          </p>
+        </div>
+
+        <div class="figure-card">
+          <img
+            src="assets/overall_framework.png"
+            alt="Overview of the three-phase Mixture-of-Chains (MOC) framework"
+            class="figure-zoomable"
+            data-caption="Figure 2: Overview of the proposed Mixture-of-Chains (MOC) framework from noisy pairwise human judgments through Phases I–III to a valid causal DAG."
+          />
+          <p class="figure-caption">
+            <strong>Figure 2: Overview of Mixture-of-Chains (MOC).</strong> Click any image on this page to zoom in, or step through each phase below.
+          </p>
+        </div>
+
+        <div class="phase-tabs" role="tablist" aria-label="MOC Phases">
+          <button class="tab-btn active" data-phase="setup" role="tab" aria-selected="true">Problem Setup</button>
+          <button class="tab-btn" data-phase="p1" role="tab" aria-selected="false">Phase I: Chain Discovery</button>
+          <button class="tab-btn" data-phase="p2" role="tab" aria-selected="false">Phase II: Joint Refinement</button>
+          <button class="tab-btn" data-phase="p3" role="tab" aria-selected="false">Phase III: MWFAS Decoding</button>
+        </div>
+
+        <div id="phase-panel" class="phase-panel" role="tabpanel"></div>
+      </div>
+    </section>
+
+    <!-- Interactive Demo -->
+    <section id="demo" class="section">
+      <div class="container">
+        <div class="section-header">
+          <span class="section-kicker">Interactive Walkthrough</span>
+          <h2 class="section-title">See How Chains Beat Global Ordering</h2>
+          <p class="section-lead">
+            Explore the paper's 5-node illustrative pipeline (Figure 2) step by step, or simulate how noise affects Global Ordering vs. MOC on the 8-node Asia clinical network.
+          </p>
+        </div>
+
+        <div class="demo-shell">
+          <div class="demo-toolbar">
+            <div class="segmented" role="group" aria-label="Demo scenario">
+              <button class="seg-btn active" data-scenario="fig2">Paper Walkthrough (Fig. 2, Nodes A–E)</button>
+              <button class="seg-btn" data-scenario="asia">Asia Network Noise Simulator (8 Nodes)</button>
+            </div>
+            <span class="muted-note" id="demo-mode-badge">Illustrative walkthrough of Phases I–III</span>
+          </div>
+
+          <div class="demo-body">
+            <div class="demo-canvas-wrap">
+              <svg id="demo-svg" class="demo-svg" viewBox="0 0 640 360" aria-label="Interactive causal graph visualization"></svg>
+              <div id="demo-legend" class="demo-legend"></div>
+            </div>
+            <div id="demo-sidebar" class="demo-sidebar"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Quantitative & Qualitative Results -->
+    <section id="results" class="section section-alt">
+      <div class="container">
+        <div class="section-header">
+          <span class="section-kicker">Empirical Evaluation</span>
+          <h2 class="section-title">Benchmarks, Noise Robustness &amp; Observational Priors</h2>
+          <p class="section-lead">
+            MOC recovers sparse, accurate causal DAGs across seven Bayesian networks, remains stable under empirically calibrated human rating noise, and provides high-value priors for data-driven algorithms.
+          </p>
+        </div>
+
+        <!-- Qualitative Survey Graph -->
+        <div class="card" style="margin-bottom:24px;">
+          <div class="table-controls">
+            <div>
+              <h3 style="margin:0; font-family:var(--font-serif);">Qualitative Graph Recovery on Survey Network (Figure 3)</h3>
+              <p class="muted-note" style="margin:4px 0 0;">
+                Global ranking baselines add dense spurious shortcuts, whereas MOC recovers a sparse, accurate structure.
+              </p>
+            </div>
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              <span class="edge-tag tag-true">Black: True Edge</span>
+              <span class="edge-tag tag-spurious">Blue: Spurious Edge</span>
+              <span class="edge-tag tag-reversed">Red Dashed: Reversed Edge</span>
+            </div>
+          </div>
+          <div class="survey-grid">
+            <div class="survey-panel">
+              <img src="assets/fig1_a.png" alt="Survey Ground Truth graph" class="figure-zoomable" data-caption="Figure 3(a): Survey Network Ground Truth (6 nodes, 6 edges)." />
+              <div class="panel-title">(a) Ground Truth</div>
+              <div class="panel-sub">6 nodes, 6 directed edges</div>
+            </div>
+            <div class="survey-panel" style="border-color:rgba(200,30,58,0.35); background:#fffafb;">
+              <img src="assets/fig1_b.png" alt="Survey MOC recovered graph" class="figure-zoomable" data-caption="Figure 3(b): MOC preserves the core causal structure while keeping the graph sparse." />
+              <div class="panel-title" style="color:var(--accent);">(b) MOC (Ours)</div>
+              <div class="panel-sub">Sparse, no reversed edges</div>
+            </div>
+            <div class="survey-panel">
+              <img src="assets/fig1_c.png" alt="Survey RC recovered graph" class="figure-zoomable" data-caption="Figure 3(c): Rank Centrality introduces spurious cross-links and reversed edges." />
+              <div class="panel-title">(c) Rank Centrality</div>
+              <div class="panel-sub">Dense spurious + reversed</div>
+            </div>
+            <div class="survey-panel">
+              <img src="assets/fig1_d.png" alt="Survey MFAS recovered graph" class="figure-zoomable" data-caption="Figure 3(d): MFAS introduces multiple spurious shortcuts and a reversed edge." />
+              <div class="panel-title">(d) MFAS</div>
+              <div class="panel-sub">Over-dense + reversed</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Interactive Table 1 -->
+        <div class="card" style="margin-bottom:24px;">
+          <div class="table-controls">
+            <div>
+              <h3 style="margin:0; font-family:var(--font-serif);">Table 1: Structure Recovery Across Five Networks (&sigma; = 0)</h3>
+              <p class="muted-note" style="margin:4px 0 0;">D<sub>top</sub> &darr;, SHD &darr;, Precision &uarr;, FPR &darr;. Best value per column is highlighted.</p>
+            </div>
+            <div class="segmented" id="t1-filter" role="group" aria-label="Select network for Table 1">
+              <button class="seg-btn active" data-net="Asia">Asia</button>
+              <button class="seg-btn" data-net="Road Safety">Road Safety</button>
+              <button class="seg-btn" data-net="Hip Fracture">Hip Fracture</button>
+              <button class="seg-btn" data-net="Alzheimer">Alzheimer</button>
+              <button class="seg-btn" data-net="Insurance">Insurance</button>
+              <button class="seg-btn" data-net="All">All (Summary)</button>
+            </div>
+          </div>
+          <div class="table-wrap" id="t1-container"></div>
+        </div>
+
+        <!-- Figure 4 Noise Robustness -->
+        <div class="figure-card" style="margin-bottom:24px;">
+          <img
+            src="assets/fig_asia_noise_triptych.png"
+            alt="Noise robustness on Asia network across sigma 0 to 4"
+            class="figure-zoomable"
+            data-caption="Figure 4: Noise robustness on the Asia network (noise level sigma in {0, 1, 2, 3, 4}, calibrated to empirical human rating variance). MOC maintains substantially lower FPR and strong D_top and SHD across noise levels."
+          />
+          <p class="figure-caption">
+            <strong>Figure 4: Noise Robustness on Asia (&sigma; &isin; {0, 1, 2, 3, 4}).</strong> Noise scale is calibrated directly to observed variance across real human respondents. MOC maintains a ~3&times; lower False Positive Rate (FPR) across all noise levels while achieving best or near-best D<sub>top</sub> and SHD.
+          </p>
+        </div>
+
+        <!-- Observational Priors (Table 3 & Table 5) -->
+        <div class="card" style="margin-bottom:24px;">
+          <div class="table-controls">
+            <div>
+              <h3 style="margin:0; font-family:var(--font-serif);">MOC Priors for Observational Causal Discovery (Tables 3 &amp; 5)</h3>
+              <p class="muted-note" style="margin:4px 0 0;">
+                Low-sample regime (N = 50, mean over 30 trials). Comparing Obs-only, +Ours (MOC prior), and +Rand (matched random prior).
+              </p>
+            </div>
+            <div class="segmented" id="t5-filter" role="group" aria-label="Select dataset for Table 5">
+              <button class="seg-btn active" data-ds="Asia">Asia</button>
+              <button class="seg-btn" data-ds="Alzheimer">Alzheimer</button>
+              <button class="seg-btn" data-ds="COVID">COVID</button>
+              <button class="seg-btn" data-ds="Road Safety">Road Safety</button>
+              <button class="seg-btn" data-ds="Hip Fracture">Hip Fracture</button>
+              <button class="seg-btn" data-ds="Insurance">Insurance</button>
+            </div>
+          </div>
+          <div class="table-wrap" id="t5-container"></div>
+        </div>
+
+        <!-- Ablation & Component Diagnostics -->
+        <div class="two-col">
+          <div class="card">
+            <h3 style="margin-top:0; font-family:var(--font-serif);">Table 2: Ablation Study (&sigma; = 0)</h3>
+            <p class="muted-note" style="margin-top:-4px; margin-bottom:12px;">
+              Phase II (joint refinement) drives the sharpest reduction in SHD and FPR across networks.
+            </p>
+            <div class="table-wrap" id="t2-container"></div>
+            <p class="muted-note" style="margin-top:10px; margin-bottom:0;">
+              <strong>Note on Scaling:</strong> On the larger 27-node Insurance graph, component mixing and skipped intermediate nodes lower candidate-edge agreement (25.0% vs. 68.8% on Alzheimer), explaining why global ordering slightly edges out Full MOC on Insurance SHD (64 vs. 66).
+            </p>
+          </div>
+
+          <div class="figure-card">
+            <img
+              src="assets/component_diagnostic.png"
+              alt="Component diagnostics after Phase II on Alzheimer and Insurance"
+              class="figure-zoomable"
+              data-caption="Figure 6: Phase-II component diagnostics. (a) Candidate-edge agreement: 68.8% on Alzheimer vs. 25.0% on Insurance. (b) Path alignment on Insurance component 1 shows 6/7 shared nodes and 57.1% LCS coverage with shortcuts over intermediate variables."
+            />
+            <p class="figure-caption">
+              <strong>Figure 6: Phase-II Component Diagnostics.</strong> Even when components preserve partial causal orderings (57.1%–100% LCS coverage), shortcuts over intermediate nodes motivate future work on component splitting and direct-vs-mediated querying.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Real-World Human Study -->
+    <section id="human-study" class="section">
+      <div class="container">
+        <div class="section-header">
+          <span class="section-kicker">Real-World Evaluation</span>
+          <h2 class="section-title">Human Elicitation Study (37 Participants, IRB-Exempt)</h2>
+          <p class="section-lead">
+            Participants independently rated pairwise causal direction and confidence in [&minus;10, 10] without knowing any chain model. MOC consistently achieves lower SHD and dramatically lower FPR than all ranking baselines on real human responses.
+          </p>
+        </div>
+
+        <div class="card">
+          <div class="table-controls">
+            <div>
+              <h3 id="human-title" style="margin:0; font-family:var(--font-serif);">Asia Network (8 nodes, 8 directed edges)</h3>
+              <p id="human-subtitle" class="muted-note" style="margin:4px 0 0;">
+                Mean R<sup>2</sup> = 0.553, Median = 0.557 across 37 participants — heterogeneous internal consistency, strong MOC gains.
+              </p>
+            </div>
+            <div class="segmented" id="human-filter" role="group" aria-label="Select human study network">
+              <button class="seg-btn active" data-study="asia">Asia Network (Fig. 5)</button>
+              <button class="seg-btn" data-study="roadsafety">Road Safety Network (Fig. 10)</button>
+            </div>
+          </div>
+
+          <div class="triptych-grid" id="human-triptych"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Theory -->
+    <section id="theory" class="section section-alt">
+      <div class="container">
+        <div class="section-header">
+          <span class="section-kicker">Theoretical Analysis</span>
+          <h2 class="section-title">Exact DAG Recovery Given Edge-Separation</h2>
+          <p class="section-lead">
+            Exact graph recovery does not even require recovering the true underlying chains—only that aggregated component evidence separates true edges from non-edges with margin &gamma;.
+          </p>
+        </div>
+
+        <div class="theorem-grid">
+          <div class="theorem-card">
+            <h3>Definition 1: (&tau;, &gamma;) Edge-Separation</h3>
+            <p>
+              Let &Phi;&#770;(e) = &delta;&#770;(e) = &sum;<sub>m=1</sub><sup>M</sup> [&phi;&#770;<sub>m</sub><sup>(II)</sup>(u) &minus; &phi;&#770;<sub>m</sub><sup>(II)</sup>(v)]<sub>+</sub> &middot; 1[e &isin; E&#770;<sub>m</sub>] be the aggregated confidence score for directed pair e = (u, v). Components {&phi;&#770;<sub>m</sub>} are (&tau;, &gamma;) edge-separating for G = (V, E) if there exist &tau; &ge; 0, &gamma; &gt; 0, and &Phi;<sup>&star;</sup> : V &times; V &rarr; &#8477;<sub>+</sub> such that:
+            </p>
+            <ul>
+              <li><strong>(a) True-edge coverage:</strong> &Phi;<sup>&star;</sup>(e) &ge; &tau; + &gamma;, &forall; e &isin; E.</li>
+              <li><strong>(b) Non-edge suppression:</strong> &Phi;<sup>&star;</sup>(e) &le; &tau; &minus; &gamma;, &forall; e &notin; E (including reverse edges).</li>
+              <li><strong>(c) Estimation accuracy:</strong> max<sub>e</sub> |&Phi;&#770;(e) &minus; &Phi;<sup>&star;</sup>(e)| &lt; &gamma;.</li>
+            </ul>
+          </div>
+
+          <div class="theorem-card" style="border-top-color:var(--accent);">
+            <h3>Theorem 1: Exact DAG Recovery Without True-Chain Recovery</h3>
+            <p>
+              If the recovered components are (&tau;, &gamma;) edge-separating for the true DAG G = (V, E), then thresholding the aggregated edge weights at &tau; recovers the exact true edge set:
+            </p>
+            <div class="eq-box" style="margin:10px 0;">
+              E&#770;<sub>&tau;</sub> := { e : &Phi;&#770;(e) &gt; &tau; } = E
+            </div>
+            <p style="margin-bottom:0;">
+              Moreover, since E is acyclic, the thresholded graph is already a valid DAG and any subsequent MWFAS step leaves it completely unchanged.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Poster QR & BibTeX -->
+    <section id="poster-qr" class="section">
+      <div class="container">
+        <div class="section-header">
+          <span class="section-kicker">Share &amp; Cite</span>
+          <h2 class="section-title">NeurIPS 2026 Poster QR Code &amp; Citation</h2>
+          <p class="section-lead">
+            Download a crisp, print-ready SVG or high-DPI PNG QR code directly for your NeurIPS poster, or customize the target URL before exporting.
+          </p>
+        </div>
+
+        <div class="share-grid">
+          <div class="qr-poster-card">
+            <span class="venue-badge" style="margin-bottom:6px;">NeurIPS 2026 · Scan for Project Page</span>
+            <strong style="font-family:var(--font-serif); font-size:1.1rem;">Mixture-of-Chains (MOC)</strong>
+            <div id="qr-preview" class="qr-frame" aria-label="QR Code Preview"></div>
+            <p class="muted-note" style="margin:2px 0 8px;">
+              Interactive demo, benchmark tables &amp; human study results
+            </p>
+            <div class="qr-url-row">
+              <input
+                id="qr-url-input"
+                type="url"
+                value="https://yuantaowei.github.io/MOC-NeurIPS2026/"
+                aria-label="Target URL for QR Code"
+              />
+              <button class="btn" id="qr-update-btn" type="button">Update</button>
+            </div>
+            <div class="cta-row" style="margin:14px 0 0; justify-content:center;">
+              <button class="btn btn-primary" id="qr-dl-svg" type="button">Download SVG</button>
+              <button class="btn btn-accent" id="qr-dl-png" type="button">Download PNG (1024px)</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="table-controls" style="margin-bottom:12px;">
+              <h3 style="margin:0; font-family:var(--font-serif);">BibTeX Citation</h3>
+              <button class="btn" id="copy-bibtex-btn" type="button">Copy BibTeX</button>
+            </div>
+            <div class="bibtex-box">
+<pre id="bibtex-code">@inproceedings{wei2026mixtureofchains,
+  title     = {Mixture-of-Chains: Learning Causal Graphs from Human Knowledge},
+  author    = {Wei, Yuantao and Liao, Huiling and Lin, Ryan Feng and Qian, Xiaoning and Huang, Shuai},
+  booktitle = {Advances in Neural Information Processing Systems (NeurIPS)},
+  year      = {2026}
+}</pre>
+            </div>
+
+            <h4 style="margin:18px 0 8px; font-size:0.94rem;">Benchmark Networks Summary (Table 8)</h4>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Network</th>
+                    <th>Domain</th>
+                    <th>Nodes (d)</th>
+                    <th>Edges (|E|)</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr><td>Survey</td><td style="text-align:left;">Survey response patterns</td><td>6</td><td>6</td></tr>
+                  <tr><td>Asia</td><td style="text-align:left;">Respiratory disease diagnosis</td><td>8</td><td>8</td></tr>
+                  <tr><td>Road Safety</td><td style="text-align:left;">Road safety risk assessment</td><td>10</td><td>11</td></tr>
+                  <tr><td>Hip Fracture</td><td style="text-align:left;">Clinical risk factors</td><td>12</td><td>19</td></tr>
+                  <tr><td>Alzheimer</td><td style="text-align:left;">Disease progression modeling</td><td>11</td><td>19</td></tr>
+                  <tr><td>COVID-19</td><td style="text-align:left;">Respiratory disease progression</td><td>11</td><td>20</td></tr>
+                  <tr><td>Insurance</td><td style="text-align:left;">Car insurance risk assessment</td><td>27</td><td>46</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <p style="margin:0 0 6px;">
+        <strong>Acknowledgments:</strong> The work of X. Qian was supported in part by U.S. National Science Foundation (NSF) grants SHF-2215573 and IIS-2212419.
+      </p>
+      <p style="margin:0;">
+        Mixture-of-Chains · 40th Conference on Neural Information Processing Systems (NeurIPS 2026) ·
+        <a href="https://github.com/YuantaoWei/MOC-NeurIPS2026" target="_blank" rel="noopener noreferrer">GitHub Repository (Code Coming Soon)</a>
+      </p>
+    </div>
+  </footer>
+
+  <!-- Lightbox Modal -->
+  <div id="lightbox" class="lightbox" role="dialog" aria-modal="true" aria-label="Zoomed figure">
+    <div class="lightbox-inner">
+      <img id="lightbox-img" src="" alt="" />
+      <div class="lightbox-bar">
+        <span id="lightbox-caption"></span>
+        <button class="btn" id="lightbox-close" type="button">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="qr.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
