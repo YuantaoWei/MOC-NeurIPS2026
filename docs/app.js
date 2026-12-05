@@ -911,7 +911,7 @@
   });
 
   // -----------------------------
-  // 8. Poster QR Code & BibTeX
+  // 8. BibTeX citation
   // -----------------------------
   const toastEl = document.getElementById('toast');
   let toastTimer = null;
@@ -921,67 +921,6 @@
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2200);
   }
-
-  const qrInput = document.getElementById('qr-url-input');
-  const qrPreview = document.getElementById('qr-preview');
-
-  function updateQR() {
-    const url = (qrInput.value || '').trim() || 'https://yuantaowei.github.io/MOC-NeurIPS2026/';
-    try {
-      qrPreview.innerHTML = window.MOCQR.toSVG(url, { sizePx: 220, quietZone: 4, fg: '#0f172a', bg: '#ffffff' });
-    } catch (err) {
-      qrPreview.textContent = 'URL too long for QR code.';
-    }
-  }
-  updateQR();
-
-  document.getElementById('qr-update-btn').addEventListener('click', () => {
-    updateQR();
-    showToast('Poster QR code updated');
-  });
-
-  document.getElementById('qr-dl-svg').addEventListener('click', () => {
-    const url = (qrInput.value || '').trim() || 'https://yuantaowei.github.io/MOC-NeurIPS2026/';
-    const svg = window.MOCQR.toSVG(url, { sizePx: 1024, quietZone: 4, fg: '#0f172a', bg: '#ffffff' });
-    const blob = new Blob([svg], { type: 'image/svg+xml;charset=utf-8' });
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = 'moc-neurips2026-qr.svg';
-    a.click();
-    URL.revokeObjectURL(a.href);
-    showToast('Downloaded SVG QR code');
-  });
-
-  document.getElementById('qr-dl-png').addEventListener('click', () => {
-    const url = (qrInput.value || '').trim() || 'https://yuantaowei.github.io/MOC-NeurIPS2026/';
-    const qr = window.MOCQR.encodeQR(url);
-    const quiet = 4;
-    const dim = qr.size + quiet * 2;
-    const scale = Math.floor(1024 / dim);
-    const canvasSize = dim * scale;
-    const canvas = document.createElement('canvas');
-    canvas.width = canvasSize;
-    canvas.height = canvasSize;
-    const ctx = canvas.getContext('2d');
-    ctx.fillStyle = '#ffffff';
-    ctx.fillRect(0, 0, canvasSize, canvasSize);
-    ctx.fillStyle = '#0f172a';
-    for (let r = 0; r < qr.size; r++) {
-      for (let c = 0; c < qr.size; c++) {
-        if (qr.modules[r][c]) {
-          ctx.fillRect((c + quiet) * scale, (r + quiet) * scale, scale, scale);
-        }
-      }
-    }
-    canvas.toBlob((blob) => {
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = 'moc-neurips2026-qr.png';
-      a.click();
-      URL.revokeObjectURL(a.href);
-      showToast('Downloaded 1024px PNG QR code');
-    }, 'image/png');
-  });
 
   document.getElementById('copy-bibtex-btn').addEventListener('click', async () => {
     const text = document.getElementById('bibtex-code').textContent;

@@ -22,7 +22,7 @@
         <a href="#overview">Examples</a>
         <a href="#method-details">Method</a>
         <a href="#results">Results</a>
-        <a href="#poster-qr">Cite</a>
+        <a href="#citation">Cite</a>
       </nav>
     </div>
   </header>
@@ -436,49 +436,19 @@
       </div>
     </section>
 
-    <!-- Poster QR & BibTeX -->
-    <section id="poster-qr" class="section">
+    <section id="citation" class="section" aria-labelledby="citation-title">
       <div class="container">
-        <div class="section-header">
-          <h2 class="section-title">Citation and poster QR</h2>
-          <p class="section-lead">
-            Copy the BibTeX citation or download a QR code that links to this project page.
-          </p>
-        </div>
-
-        <div class="share-grid">
-          <div class="card">
-            <div class="table-controls" style="margin-bottom:12px;">
-              <h3>BibTeX</h3>
-              <button class="btn" id="copy-bibtex-btn" type="button">Copy BibTeX</button>
-            </div>
-            <div class="bibtex-box">
+        <header class="table-controls citation-header">
+          <h2 id="citation-title" class="section-title">Citation</h2>
+          <button class="btn" id="copy-bibtex-btn" type="button">Copy BibTeX</button>
+        </header>
+        <div class="bibtex-box" tabindex="0" role="region" aria-label="BibTeX citation">
 <pre id="bibtex-code">@inproceedings{wei2026mixtureofchains,
   title     = {Mixture-of-Chains: Learning Causal Graphs from Human Knowledge},
   author    = {Wei, Yuantao and Liao, Huiling and Lin, Ryan Feng and Qian, Xiaoning and Huang, Shuai},
   booktitle = {Advances in Neural Information Processing Systems (NeurIPS)},
   year      = {2026}
 }</pre>
-            </div>
-          </div>
-          <div class="qr-poster-card">
-            <h3>Poster QR code</h3>
-            <div id="qr-preview" class="qr-frame" aria-label="QR Code Preview"></div>
-            <div class="qr-url-row">
-              <input
-                id="qr-url-input"
-                type="url"
-                value="https://yuantaowei.github.io/MOC-NeurIPS2026/"
-                aria-label="Target URL for QR Code"
-              />
-              <button class="btn" id="qr-update-btn" type="button">Update</button>
-            </div>
-            <div class="qr-actions">
-              <button class="btn btn-primary" id="qr-dl-svg" type="button">Download SVG</button>
-              <button class="btn" id="qr-dl-png" type="button">Download PNG (1024px)</button>
-            </div>
-          </div>
-
         </div>
       </div>
     </section>
@@ -491,7 +461,8 @@
       </p>
       <p style="margin:0;">
         Mixture-of-Chains · 40th Conference on Neural Information Processing Systems (NeurIPS 2026) ·
-        <a href="https://github.com/YuantaoWei/MOC-NeurIPS2026" target="_blank" rel="noopener noreferrer">GitHub Repository (Code Coming Soon)</a>
+        <a href="https://github.com/YuantaoWei/MOC-NeurIPS2026" target="_blank" rel="noopener noreferrer">GitHub Repository (Code Coming Soon)</a> ·
+        <a href="https://yuantaowei.github.io/">Yuantao Wei’s homepage</a>
       </p>
     </div>
   </footer>
@@ -512,7 +483,6 @@
 
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.js" integrity="sha384-a1WQdjRj162i159OYq041X6I4K8NenkrI09LlPmiHg0YOb7CR+wJOraXwK9abpnE" crossorigin="anonymous"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/contrib/auto-render.min.js" integrity="sha384-bjyGPfbij8/NDKJhSGZNP/khQVgtHUE5exjm4Ydllo42FwIgYsdLO2lXGmRBf5Mz" crossorigin="anonymous"></script>
-  <script defer src="qr.js"></script>
   <script defer src="app.js"></script>
 </body>
 </html>

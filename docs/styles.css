@@ -209,7 +209,7 @@ figure {
   margin-left: 6px;
 }
 
-.cta-row, .qr-actions {
+.cta-row {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
@@ -932,50 +932,9 @@ table.data-table td.best {
   padding-left: 18px;
 }
 
-/* QR & BibTeX Section */
-.share-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
-  gap: 24px;
-  align-items: start;
-}
-
-.qr-poster-card {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
-  padding: 22px;
-  border-radius: var(--radius);
-  border: 1px solid var(--border);
-  background: #ffffff;
-}
-
-.qr-frame {
-  padding: 14px;
-  background: #ffffff;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  box-shadow: var(--shadow-sm);
-  margin: 12px 0;
-}
-
-.qr-url-row {
-  display: flex;
-  width: 100%;
-  gap: 8px;
-  margin-top: 10px;
-}
-
-.qr-url-row input {
-  flex: 1;
-  min-width: 0;
-  padding: 8px 11px;
-  border: 1px solid var(--border-strong);
-  border-radius: 8px;
-  font-family: var(--font-mono);
-  font-size: 0.78rem;
-  color: var(--ink);
+/* Citation */
+.citation-header .section-title {
+  margin: 0;
 }
 
 .bibtex-box {
@@ -1075,7 +1034,7 @@ table.data-table td.best {
 
 
 @media (max-width: 820px) {
-  .phase-grid, .demo-body, .theorem-grid, .share-grid {
+  .phase-grid, .demo-body, .theorem-grid {
     grid-template-columns: minmax(0, 1fr);
   }
 
