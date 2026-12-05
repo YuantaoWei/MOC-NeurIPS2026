@@ -51,7 +51,7 @@
     }
   };
 
-  const phaseTabs = document.querySelectorAll('.tab-btn[data-phase]');
+  const phaseTabs = Array.from(document.querySelectorAll('.tab-btn[data-phase]'));
   const phasePanel = document.getElementById('phase-panel');
 
   function renderPhase(key) {
@@ -73,15 +73,31 @@
     `;
   }
 
-  phaseTabs.forEach((btn) => {
-    btn.addEventListener('click', () => {
-      phaseTabs.forEach((b) => {
-        b.classList.remove('active');
-        b.setAttribute('aria-selected', 'false');
-      });
-      btn.classList.add('active');
-      btn.setAttribute('aria-selected', 'true');
-      renderPhase(btn.dataset.phase);
+  function selectPhase(tab) {
+    phaseTabs.forEach((other) => {
+      const selected = other === tab;
+      other.classList.toggle('active', selected);
+      other.setAttribute('aria-selected', String(selected));
+      other.tabIndex = selected ? 0 : -1;
+    });
+    phasePanel.setAttribute('aria-labelledby', tab.id);
+    renderPhase(tab.dataset.phase);
+  }
+
+  phaseTabs.forEach((tab, index) => {
+    tab.addEventListener('click', () => selectPhase(tab));
+    tab.addEventListener('keydown', (event) => {
+      const destinations = {
+        ArrowLeft: (index + phaseTabs.length - 1) % phaseTabs.length,
+        ArrowRight: (index + 1) % phaseTabs.length,
+        Home: 0,
+        End: phaseTabs.length - 1
+      };
+      const next = phaseTabs[destinations[event.key]];
+      if (!next) return;
+      event.preventDefault();
+      selectPhase(next);
+      next.focus();
     });
   });
   renderPhase('setup');
@@ -402,7 +418,7 @@
         <div>
           <div class="eq-label">Select Pipeline Stage</div>
           <div class="step-buttons">
-            <button class="step-btn ${fig2Step === 'input' ? 'active' : ''}" data-step="input">0. Raw Ratings</button>
+            <button class="step-btn ${fig2Step === 'input' ? 'active' : ''}" data-step="input">Raw ratings</button>
             <button class="step-btn ${fig2Step === 'global' ? 'active' : ''}" data-step="global">Global Order</button>
             <button class="step-btn ${fig2Step === 'p1' ? 'active' : ''}" data-step="p1">Phase I</button>
             <button class="step-btn ${fig2Step === 'p2' ? 'active' : ''}" data-step="p2">Phase II</button>
@@ -425,6 +441,7 @@
         btn.addEventListener('click', () => {
           fig2Step = btn.dataset.step;
           renderDemo();
+          sidebarEl.querySelector('.step-btn.active').focus();
         });
       });
     } else {
@@ -446,8 +463,8 @@
         </div>
         <div class="noise-control">
           <div class="noise-header">
-            <span>Rating Noise Level &sigma; (Human-Calibrated)</span>
-            <span>&sigma; = ${asiaNoise}</span>
+            <label for="asia-noise-slider">Rating noise level</label>
+            <output for="asia-noise-slider">&sigma; = ${asiaNoise}</output>
           </div>
           <input id="asia-noise-slider" type="range" min="0" max="4" step="1" value="${asiaNoise}" ${asiaMode === 'gt' ? 'disabled' : ''} />
         </div>
@@ -464,13 +481,20 @@
         btn.addEventListener('click', () => {
           asiaMode = btn.dataset.asia;
           renderDemo();
+          sidebarEl.querySelector('.step-btn.active').focus();
         });
       });
       const slider = document.getElementById('asia-noise-slider');
       if (slider) {
         slider.addEventListener('input', (e) => {
           asiaNoise = Number(e.target.value);
-          renderDemo();
+          const snapshot = getAsiaSnapshot(asiaMode, asiaNoise);
+          renderSVGGraph(ASIA_NODES, snapshot.edges, true);
+          sidebarEl.querySelector('.noise-header output').textContent = `σ = ${asiaNoise}`;
+          sidebarEl.querySelector('.demo-explain p').textContent = snapshot.explain;
+          sidebarEl.querySelectorAll('.mini-metric .val').forEach((value, index) => {
+            value.textContent = snapshot.metrics[index].val;
+          });
         });
       }
     }
@@ -800,12 +824,12 @@
       .map(
         (p) => `
       <div class="figure-card" style="padding:10px;">
-        <img src="${p.src}" alt="${p.cap}" class="figure-zoomable" data-caption="${p.cap}" />
+        <img src="${p.src}" loading="lazy" decoding="async" alt="${p.cap}" class="figure-zoomable" data-caption="${p.cap}" />
         <p class="figure-caption">${p.cap.replace(/R\^2/g, 'R<sup>2</sup>')}</p>
       </div>`
       )
       .join('');
-    bindZoomables();
+    bindZoomables(document.getElementById('human-triptych'));
   }
 
   document.querySelectorAll('#human-filter .seg-btn').forEach((btn) => {
@@ -815,8 +839,6 @@
       renderHumanStudy(btn.dataset.study);
     });
   });
-  renderHumanStudy('asia');
-
   // -----------------------------
   // 7. Lightbox Zoom
   // -----------------------------
@@ -824,26 +846,32 @@
   const lightboxImg = document.getElementById('lightbox-img');
   const lightboxCap = document.getElementById('lightbox-caption');
 
-  function bindZoomables() {
-    document.querySelectorAll('.figure-zoomable').forEach((img) => {
-      if (img.dataset.bound) return;
-      img.dataset.bound = '1';
-      img.addEventListener('click', () => {
+  function bindZoomables(scope) {
+    scope.querySelectorAll('.figure-zoomable').forEach((img) => {
+      let trigger = img.closest('a');
+      if (!trigger) {
+        trigger = document.createElement('button');
+        trigger.type = 'button';
+        trigger.className = 'figure-trigger';
+        img.replaceWith(trigger);
+        trigger.append(img);
+      }
+      trigger.addEventListener('click', (event) => {
+        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        event.preventDefault();
+        lightbox.classList.toggle('wide-figure', trigger.classList.contains('framework-image'));
         lightboxImg.src = img.src;
         lightboxImg.alt = img.alt;
         lightboxCap.textContent = img.dataset.caption || img.alt || '';
-        lightbox.classList.add('open');
+        lightbox.showModal();
       });
     });
   }
-  bindZoomables();
+  bindZoomables(document);
+  renderHumanStudy('asia');
 
-  document.getElementById('lightbox-close').addEventListener('click', () => lightbox.classList.remove('open'));
   lightbox.addEventListener('click', (e) => {
-    if (e.target === lightbox) lightbox.classList.remove('open');
-  });
-  document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') lightbox.classList.remove('open');
+    if (e.target === lightbox) lightbox.close();
   });
 
   // -----------------------------
