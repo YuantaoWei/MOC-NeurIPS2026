@@ -7,46 +7,77 @@
   const PHASES = {
     setup: {
       title: 'Problem Setup: Pairwise Judgments as Mixture of Causal Chains',
-      desc: 'For a DAG G = (V, E) with p = |V| variables, experts answer structured pairwise queries: "Is u causally upstream of v, and to what extent?" Responses y_i in [-c, c] encode direction and confidence. MOC decomposes the DAG into overlapping local chains C_1, ..., C_K with sparse chain-specific potentials phi_k in R^p.',
-      eqLabel: 'Equation (1) — Mixture-of-Chains Observation Model',
-      eq: 'y_i = z_i^T * sum_{k=1..K} [ 1((u_i, v_i) in R(C_k)) * w_k * phi_k ] + eps_i\n\nwhere z_i has +1 at u_i, -1 at v_i, and w_k >= 0 is chain k weight.',
+      desc: String.raw`For a DAG \(G=(V,E)\) with \(p=|V|\) variables, experts answer whether one variable is causally upstream of another. Responses \(y_i\in[-c,c]\) encode direction and confidence. MOC decomposes the DAG into overlapping chains \(C_1,\ldots,C_K\), each with a sparse potential vector \(\boldsymbol{\phi}_k\in\mathbb{R}^p\).`,
+      eqLabel: 'Equation (1) · Observation model',
+      equations: [
+        String.raw`y_i = \mathbf z_i^\top\!\sum_{k=1}^K
+          \Bigl[\mathbf{1}\bigl[(u_i,v_i)\in\mathcal R(C_k)\bigr]
+          \allowbreak{}\cdot w_k\boldsymbol{\phi}_k\Bigr] +\nobreak\varepsilon_i.`
+      ],
+      eqNote: String.raw`The contrast vector \(\mathbf z_i\) has entries \(+1\) at \(u_i\) and \(-1\) at \(v_i\). The weight of chain \(k\) is \(w_k\ge 0\).`,
       bullets: [
-        'Pairs with y_i = 0 encode absence of perceived causal relation.',
-        'Each chain C_k covers a locally coherent subset of variables.',
-        'Zero-padded entries keep potentials sparse outside their chain.'
+        String.raw`A score of \(y_i=0\) indicates no perceived causal relationship.`,
+        String.raw`Each chain \(C_k\) covers a locally coherent subset of variables.`,
+        'The potential vector is zero outside its chain.'
       ]
     },
     p1: {
       title: 'Phase I: Sequential Chain Discovery',
-      desc: 'Greedily peels one dominant latent belief component at a time over active comparisons A_m. Each round initializes with L1-regularized least squares (Eq. 2), refines via Iteratively Reweighted Least Squares (IRLS, Eq. 3–4), and performs an OLS refit on the top ceil(rho |V|) weighted comparisons (Eq. 5).',
-      eqLabel: 'Equations (2)–(6) — LASSO Init + IRLS + Residual Peeling',
-      eq: 'phi_m^(0) = argmin_phi  0.5 * ||y_{A_m} - Z_{A_m} phi||_2^2 + lambda * ||phi||_1\nw_{i,m}^(t) = ( 1 + eta * (r_{i,m}^(t) / r_bar_m^(t))^2 )^(-1)\nA_{m+1} = { i in A_m : w_{i,m} <= w_th }',
+      desc: String.raw`Each round extracts a dominant chain from the active comparisons \(\mathcal A_m\). It initializes the chain with \(\ell_1\)-regularized least squares, refines it with iteratively reweighted least squares (IRLS), then refits it on the \(\lceil\rho |V|\rceil\) highest-weight comparisons.`,
+      eqLabel: 'Selected equations (2)–(6) · Chain discovery',
+      equations: [
+        String.raw`\boldsymbol{\phi}_m^{(0)} =
+          \operatorname*{arg\,min}_{\boldsymbol{\phi}}\!\Bigl\{
+          \tfrac12\|\mathbf y_{\mathcal A_m}-\mathbf Z_{\mathcal A_m}\boldsymbol{\phi}\|_2^2
+          \allowbreak{}+\lambda\|\boldsymbol{\phi}\|_1\Bigr\}`,
+        String.raw`w_{i,m}^{(t)} =
+          \left(1+\eta\left(r_{i,m}^{(t)}/\bar r_m^{(t)}\right)^2\right)^{-1}`,
+        String.raw`\mathcal A_{m+1} =
+          \{i\in\mathcal A_m\mid w_{i,m}\le w_{\mathrm{th}}\}.`
+      ],
       bullets: [
-        'L1 sparsity selects only nodes active in the current narrative.',
-        'IRLS downweights cross-chain and noisy judgments via median scale r_bar.',
-        'Peeling exposes weaker minority chains hidden under dominant paths.'
+        String.raw`The \(\ell_1\) penalty selects nodes active in the current chain.`,
+        String.raw`IRLS uses the median residual scale \(\bar r_m^{(t)}\) to downweight noisy or inconsistent judgments.`,
+        'Comparisons poorly explained by the current chain pass to the next round.'
       ]
     },
     p2: {
       title: 'Phase II: Joint Refinement via Reweighting',
-      desc: 'Greedy peeling can misassign boundary pairs. Phase II reintroduces all n comparisons, computes inverse-squared residual responsibilities (Eq. 7), sharpens dominant assignments via hard thresholding tau_i = 1 / M_i (Eq. 8), and enforces a node-level coherence filter N_{j,m}^(t) (Eq. 9) before updating potentials (Eq. 10).',
-      eqLabel: 'Equations (7)–(10) — Soft Responsibility & Node-Aware Filter',
-      eq: 'W_{i,m}^(II,t) = (|r_{i,m}| + eps)^(-2) / sum_l (|r_{i,l}| + eps)^(-2)\nW_tilde_{i,m}^(t) = W_{hard,i,m}^(t) * I{ N_{u_i,m} = 1, N_{v_i,m} = 1 }\nphi_m^(II,t) = (Z^T W_tilde_m Z)^dagger Z^T W_tilde_m y',
+      desc: String.raw`Phase II reintroduces all \(n\) comparisons. It computes inverse-squared residual responsibilities, sharpens assignments with the threshold \(\tau_i=1/M_i\), and applies the node-level coherence filter \(N_{j,m}^{(t)}\) before updating each chain’s potentials.`,
+      eqLabel: 'Selected equations (7)–(10) · Joint refinement',
+      equations: [
+        String.raw`W_{i,m}^{(\mathrm{II},t)} =
+          \frac{(|r_{i,m}|+\varepsilon)^{-2}}
+            {\sum_{\ell=1}^M (|r_{i,\ell}|+\varepsilon)^{-2}}`,
+        String.raw`\widetilde W_{i,m}^{(t)} =
+          W_{\mathrm{hard},i,m}^{(t)}\allowbreak{}\,
+            \mathbf{1}\{N_{u_i,m}=1,\,N_{v_i,m}=1\}`,
+        String.raw`\boldsymbol{\phi}_m^{(\mathrm{II},t)} =
+          (\mathbf Z^\top\widetilde W_m\mathbf Z)^\dagger
+          \allowbreak{}\,\mathbf Z^\top\widetilde W_m\mathbf y.`
+      ],
       bullets: [
-        'Ablation (Table 2) confirms Phase II is the main driver of SHD & FPR drops.',
-        'Node-level coherence prevents unstable memberships when chains overlap.',
-        'Boundary pairs migrate cleanly to their most compatible latent chain.'
+        'Ablation results (Table 2) show that joint refinement drives the largest drops in structural Hamming distance and false positive rate.',
+        'The coherence filter checks both endpoints of each comparison.',
+        'Comparisons can move to a better-fitting chain.'
       ]
     },
     p3: {
       title: 'Phase III: Graph Decoding & MWFAS Aggregation',
-      desc: 'Adjacent pairs in each refined chain order R_hat(C_m) yield edge weights delta_m(u, v) = phi_m^(II)(u) - phi_m^(II)(v) > 0 (Eq. 11). Weights sum across chains into delta(e) (Eq. 12). Cycles are removed via the Minimum Weighted Feedback Arc Set (MWFAS) heuristic, followed by greedy descending-weight reinsertion without creating cycles.',
-      eqLabel: 'Equations (11)–(12) — Cumulative Weight Aggregation & MWFAS',
-      eq: 'delta_m(u -> v) = phi_m^(II)(u) - phi_m^(II)(v) > 0\ndelta(e) = sum_{m=1..M} I{e in E_m} * delta_m(e)\nCycle peeling: subtract Delta(C) = min_{(u,v) in C} delta(u,v) until acyclic.',
+      desc: String.raw`Adjacent pairs in the refined chain order \(\widehat{\mathcal R}(C_m)\) receive weights \(\delta_m(u,v)\). These weights sum across chains to give the edge confidence \(\delta(e)\). The Minimum Weighted Feedback Arc Set (MWFAS) heuristic removes cycles, then reinserts edges in descending order of weight whenever doing so preserves acyclicity.`,
+      eqLabel: 'Equations (11)–(12) · Edge weights and cycle removal',
+      equations: [
+        String.raw`\delta_m(u,v) =
+          \phi_m^{(\mathrm{II})}(u)-\phi_m^{(\mathrm{II})}(v)>0`,
+        String.raw`\delta(e) =
+          \sum_{m=1}^M \mathbf{1}\{e\in\mathcal E_m\}\,\delta_m(e)`,
+        String.raw`\Delta(C) = \min_{(u,v)\in C}\delta(u,v).`
+      ],
+      eqNote: String.raw`Subtract \(\Delta(C)\) from each edge in the cycle and remove edges whose weights reach zero. Repeat until the graph is acyclic.`,
       bullets: [
-        'Aggregated edge confidence delta(e) reflects cross-chain consensus.',
-        'Opposing pairs keep only the higher-weight direction.',
-        'Greedy reinsertion recovers strong edges while guaranteeing a valid DAG.'
+        String.raw`The aggregated weight \(\delta(e)\) reflects agreement across chains.`,
+        'When both directions appear, the higher-weight direction survives.',
+        'Greedy reinsertion preserves a valid DAG.'
       ]
     }
   };
@@ -56,21 +87,25 @@
 
   function renderPhase(key) {
     const p = PHASES[key];
-    phasePanel.innerHTML = `
+    phasePanel.innerHTML = String.raw`
       <div class="phase-grid">
-        <div>
-          <h3 style="margin:0 0 8px; font-family:var(--font-serif); font-size:1.25rem;">${p.title}</h3>
-          <p style="margin:0 0 12px; color:var(--ink-muted); font-size:0.93rem;">${p.desc}</p>
-          <ul style="margin:0; padding-left:18px; color:var(--ink-muted); font-size:0.89rem;">
-            ${p.bullets.map((b) => `<li style="margin-bottom:5px;">${b}</li>`).join('')}
-          </ul>
+        <div class="phase-intro">
+          <h3>${p.title}</h3>
+          <p>${p.desc}</p>
         </div>
-        <div>
+        <div class="eq-box" role="region" aria-label="${p.eqLabel}" tabindex="0">
           <div class="eq-label">${p.eqLabel}</div>
-          <pre class="eq-box" style="margin:0; white-space:pre-wrap;">${p.eq}</pre>
+          <div class="eq-math">
+            ${p.equations.map((equation) => String.raw`<div>\(\displaystyle ${equation}\)</div>`).join('')}
+          </div>
+          ${p.eqNote ? `<p class="eq-note">${p.eqNote}</p>` : ''}
         </div>
+        <ul>
+          ${p.bullets.map((bullet) => `<li>${bullet}</li>`).join('')}
+        </ul>
       </div>
     `;
+    window.renderMathInElement?.(phasePanel);
   }
 
   function selectPhase(tab) {
@@ -101,6 +136,7 @@
     });
   });
   renderPhase('setup');
+  window.renderMathInElement?.(document.getElementById('theory'));
 
   // -----------------------------
   // 2. Interactive Graph Demo
@@ -859,7 +895,7 @@
       trigger.addEventListener('click', (event) => {
         if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
         event.preventDefault();
-        lightbox.classList.toggle('wide-figure', trigger.classList.contains('framework-image'));
+        lightbox.classList.toggle('wide-figure', trigger.classList.contains('framework-image') || Boolean(img.closest('#overview')));
         lightboxImg.src = img.src;
         lightboxImg.alt = img.alt;
         lightboxCap.textContent = img.dataset.caption || img.alt || '';

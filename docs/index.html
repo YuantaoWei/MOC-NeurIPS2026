@@ -8,7 +8,8 @@
   <link rel="canonical" href="https://yuantaowei.github.io/MOC-NeurIPS2026/" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,500;6..72,600&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.css" integrity="sha384-WwGtaC6ywCHxA5cstpj/3+xIZvTez8dq2IcBQaXRkenHZ7FVVq1ZROtURwfbtTlG" crossorigin="anonymous" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
@@ -17,9 +18,9 @@
     <div class="container nav-inner">
       <a href="#top" class="nav-brand" aria-label="Mixture-of-Chains home">MOC<span aria-hidden="true">.</span></a>
       <nav class="nav-links" aria-label="Page sections">
-        <a href="#overview">Overview</a>
         <a href="#framework">Framework</a>
-        <a href="#demo">Demo</a>
+        <a href="#overview">Examples</a>
+        <a href="#method-details">Method</a>
         <a href="#results">Results</a>
         <a href="#poster-qr">Cite</a>
       </nav>
@@ -29,12 +30,10 @@
   <main id="top">
     <section class="hero" aria-labelledby="paper-title">
       <div class="container">
-        <p class="venue">NeurIPS 2026</p>
         <h1 class="hero-title" id="paper-title">
           <span class="hero-name">Mixture-of-Chains:</span>
           <span class="hero-subtitle">Learning Causal Graphs from Human Knowledge</span>
         </h1>
-        <p class="hero-lead">Learn a causal graph from noisy human judgments by discovering and combining overlapping chains of cause and effect.</p>
 
         <ul class="authors">
           <li>Yuantao Wei<sup>1,*</sup></li>
@@ -50,6 +49,7 @@
           <li><sup>4</sup> Texas A&amp;M University</li>
         </ul>
         <p class="author-notes"><span>* Equal contribution.</span> <span>† Correspondence: <a href="mailto:shuaih@uw.edu">shuaih@uw.edu</a>.</span></p>
+        <p class="venue">NeurIPS 2026</p>
 
         <div class="cta-row">
           <a class="btn btn-primary" href="https://openreview.net/forum?id=ujzBKW4K95">Read the paper <span aria-hidden="true">↗</span></a>
@@ -57,6 +57,11 @@
           <a class="btn" href="https://github.com/YuantaoWei/MOC-NeurIPS2026">GitHub <span aria-hidden="true">↗</span></a>
         </div>
         <p class="release-note">Code coming soon.</p>
+
+        <div class="tldr">
+          <strong>TL;DR</strong>
+          <p>People often reason about causes in short, overlapping chains. Mixture-of-Chains learns these chains from noisy judgments about pairs of variables, refines them jointly, and combines them into a directed acyclic graph.</p>
+        </div>
       </div>
     </section>
 
@@ -84,32 +89,53 @@
       </div>
     </section>
 
-    <section id="overview" class="section" aria-labelledby="overview-title">
-      <div class="container overview-grid">
-        <div class="overview-copy">
-          <h2 id="overview-title" class="section-title">Overview</h2>
-          <p>Human causal judgments can be noisy and vary from person to person. A single global ranking can miss the local cause-and-effect relationships that people agree on. Mixture-of-Chains (MOC) models signed pairwise ratings as a mixture of overlapping causal chains.</p>
-          <p>After discovering candidate chains, MOC refines their memberships and combines their edge weights into a directed acyclic graph. The resulting graph can also serve as a prior for causal discovery when observational data are scarce.</p>
-          <dl class="findings">
-            <div><dt>7</dt><dd>benchmark networks</dd></div>
-            <div><dt>37</dt><dd>human study participants</dd></div>
-          </dl>
-        </div>
-        <figure class="figure-card overview-figure">
-          <img
-            src="assets/negBIC_global_vs_MoC_neurips.png" loading="lazy" decoding="async"
-            alt="Scatterplot comparing model fit for MOC and global ordering on the Asia network"
-            class="figure-zoomable"
-            data-caption="Figure 1. MOC fits judgments better than a single global order for 25 of 37 participants on the Asia network (68%, Wilcoxon p &lt; 0.001)."
-          />
-          <figcaption class="figure-caption">
-            <strong>Figure 1.</strong> MOC fits judgments better than a single global order for <strong>25 of 37 participants</strong> on the Asia network (68%, Wilcoxon <i>p</i> &lt; 0.001, measured by &minus;BIC<sup>decomp</sup>).
+    <section id="overview" class="section section-alt" aria-labelledby="overview-title">
+      <div class="container">
+        <header class="section-header">
+          <h2 id="overview-title" class="section-title">Bayesian network examples</h2>
+          <p class="section-lead">A Bayesian network uses a directed acyclic graph (DAG) to represent relationships among variables. Each node is a variable, and arrows describe direct dependencies. These known graph structures serve as references for evaluating causal graph recovery. Select any diagram to enlarge it.</p>
+        </header>
+
+        <figure class="network-feature">
+          <figcaption>
+            <h3>Asia</h3>
+            <p>Two paths connect smoking to shortness of breath. One passes through bronchitis and the other through lung cancer and the biomarker. A pairwise question asks whether smoking is upstream of shortness of breath. The sign of the rating gives the perceived direction, and its magnitude gives the confidence.</p>
           </figcaption>
+          <img
+            src="assets/network-asia.png" width="1416" height="683" loading="lazy" decoding="async"
+            class="figure-zoomable"
+            alt="Asia benchmark DAG with two paths from smoking to dyspnoea, one through bronchitis and one through lung cancer and the biomarker."
+          />
         </figure>
+
+        <div class="network-grid">
+          <figure class="network-example">
+            <img
+              src="assets/network-survey.png" width="1416" height="632" loading="lazy" decoding="async"
+              class="figure-zoomable"
+              alt="Survey benchmark DAG. A and S point to E. The graph branches from E to O and R, then rejoins at T."
+            />
+            <figcaption>
+              <h3>Survey</h3>
+              <p>Two paths separate at E and meet again at T.</p>
+            </figcaption>
+          </figure>
+          <figure class="network-example">
+            <img
+              src="assets/network-road-safety.png" width="2098" height="869" loading="lazy" decoding="async"
+              class="figure-zoomable"
+              alt="Road Safety benchmark DAG, including paths from rain through surface water and visibility to crash counts."
+            />
+            <figcaption>
+              <h3>Road Safety</h3>
+              <p>Rain connects to crash counts through surface water and visibility.</p>
+            </figcaption>
+          </figure>
+        </div>
       </div>
     </section>
 
-    <section id="method-details" class="section section-alt" aria-labelledby="method-title">
+    <section id="method-details" class="section" aria-labelledby="method-title">
       <div class="container">
         <header class="section-header">
           <h2 class="section-title" id="method-title">How MOC works</h2>
@@ -128,7 +154,7 @@
     </section>
 
     <!-- Interactive Demo -->
-    <section id="demo" class="section">
+    <section id="demo" class="section section-alt">
       <div class="container">
         <div class="section-header">
           <h2 class="section-title">Interactive demo</h2>
@@ -158,7 +184,7 @@
     </section>
 
     <!-- Quantitative & Qualitative Results -->
-    <section id="results" class="section section-alt">
+    <section id="results" class="section">
       <div class="container">
         <div class="section-header">
           <h2 class="section-title">Benchmark results</h2>
@@ -167,11 +193,29 @@
           </p>
         </div>
 
+        <div class="fit-result">
+          <div>
+            <h3>How well do overlapping chains fit human judgments?</h3>
+            <p class="section-lead">On the Asia network, we compared the fit of a single global order with a mixture of overlapping causal chains using the same participants’ ratings.</p>
+          </div>
+          <figure class="figure-card fit-figure">
+            <img
+              src="assets/negBIC_global_vs_MoC_neurips.png" loading="lazy" decoding="async"
+              alt="Scatterplot comparing model fit for MOC and global ordering on the Asia network"
+              class="figure-zoomable"
+              data-caption="Figure 1. MOC fits judgments better than a single global order for 25 of 37 participants on the Asia network (68%, Wilcoxon p &lt; 0.001)."
+            />
+            <figcaption class="figure-caption">
+              <strong>Figure 1.</strong> MOC fits judgments better than a single global order for <strong>25 of 37 participants</strong> on the Asia network (68%, Wilcoxon <i>p</i> &lt; 0.001, measured by &minus;BIC<sup>decomp</sup>).
+            </figcaption>
+          </figure>
+        </div>
+
         <!-- Qualitative Survey Graph -->
         <div class="card" style="margin-bottom:24px;">
           <div class="table-controls">
             <div>
-              <h3 style="margin:0; font-family:var(--font-serif);">Qualitative Graph Recovery on Survey Network (Figure 3)</h3>
+              <h3 style="margin:0; font-family:var(--font-heading);">Qualitative Graph Recovery on Survey Network (Figure 3)</h3>
               <p class="muted-note" style="margin:4px 0 0;">
                 Global ranking baselines add dense spurious shortcuts, whereas MOC recovers a sparse, accurate structure.
               </p>
@@ -226,7 +270,7 @@
             <div class="card" style="margin-bottom:24px;">
               <div class="table-controls">
                 <div>
-                  <h3 style="margin:0; font-family:var(--font-serif);">Table 1: Structure Recovery Across Five Networks (&sigma; = 0)</h3>
+                  <h3 style="margin:0; font-family:var(--font-heading);">Table 1: Structure Recovery Across Five Networks (&sigma; = 0)</h3>
                   <p class="muted-note" style="margin:4px 0 0;">D<sub>top</sub> &darr;, SHD &darr;, Precision &uarr;, FPR &darr;. Best value per column is highlighted.</p>
                 </div>
                 <div class="segmented" id="t1-filter" role="group" aria-label="Select network for Table 1">
@@ -245,7 +289,7 @@
             <div class="card" style="margin-bottom:24px;">
               <div class="table-controls">
                 <div>
-                  <h3 style="margin:0; font-family:var(--font-serif);">MOC Priors for Observational Causal Discovery (Tables 3 &amp; 5)</h3>
+                  <h3 style="margin:0; font-family:var(--font-heading);">MOC Priors for Observational Causal Discovery (Tables 3 &amp; 5)</h3>
                   <p class="muted-note" style="margin:4px 0 0;">
                     Low-sample regime (N = 50, mean over 30 trials). Comparing Obs-only, +Ours (MOC prior), and +Rand (matched random prior).
                   </p>
@@ -265,7 +309,7 @@
             <!-- Ablation & Component Diagnostics -->
             <div class="two-col">
               <div class="card">
-                <h3 style="margin-top:0; font-family:var(--font-serif);">Table 2: Ablation Study (&sigma; = 0)</h3>
+                <h3 style="margin-top:0; font-family:var(--font-heading);">Table 2: Ablation Study (&sigma; = 0)</h3>
                 <p class="muted-note" style="margin-top:-4px; margin-bottom:12px;">
                   Phase II (joint refinement) drives the sharpest reduction in SHD and FPR across networks.
                 </p>
@@ -317,7 +361,7 @@
     </section>
 
     <!-- Real-World Human Study -->
-    <section id="human-study" class="section">
+    <section id="human-study" class="section section-alt">
       <div class="container">
         <div class="section-header">
           <h2 class="section-title">Human study</h2>
@@ -329,7 +373,7 @@
         <div class="card">
           <div class="table-controls">
             <div>
-              <h3 id="human-title" style="margin:0; font-family:var(--font-serif);">Asia Network (8 nodes, 8 directed edges)</h3>
+              <h3 id="human-title" style="margin:0; font-family:var(--font-heading);">Asia Network (8 nodes, 8 directed edges)</h3>
               <p id="human-subtitle" class="muted-note" style="margin:4px 0 0;">
                 Mean R<sup>2</sup> = 0.553, Median = 0.557 across 37 participants — heterogeneous internal consistency, strong MOC gains.
               </p>
@@ -346,43 +390,48 @@
     </section>
 
     <!-- Theory -->
-    <section id="theory" class="section section-alt">
+    <section id="theory" class="section">
       <div class="container">
         <div class="section-header">
           <h2 class="section-title">When is exact recovery possible?</h2>
           <p class="section-lead">
-            Exact graph recovery follows when the aggregated evidence separates true edges from non-edges by a margin &gamma;, even when the underlying chains are only partially recovered.
+            Exact graph recovery follows when the aggregated evidence separates true edges from non-edges by a margin \(\gamma\), even when the underlying chains are only partially recovered.
           </p>
         </div>
 
         <details class="disclosure">
           <summary>Edge-separation and exact recovery</summary>
-            <div class="theorem-grid">
-              <div class="theorem-card">
-                <h3>Definition 1: (&tau;, &gamma;) Edge-Separation</h3>
-                <p>
-                  Let &Phi;&#770;(e) = &delta;&#770;(e) = &sum;<sub>m=1</sub><sup>M</sup> [&phi;&#770;<sub>m</sub><sup>(II)</sup>(u) &minus; &phi;&#770;<sub>m</sub><sup>(II)</sup>(v)]<sub>+</sub> &middot; 1[e &isin; E&#770;<sub>m</sub>] be the aggregated confidence score for directed pair e = (u, v). Components {&phi;&#770;<sub>m</sub>} are (&tau;, &gamma;) edge-separating for G = (V, E) if there exist &tau; &ge; 0, &gamma; &gt; 0, and &Phi;<sup>&star;</sup> : V &times; V &rarr; &#8477;<sub>+</sub> such that:
-                </p>
-                <ul>
-                  <li><strong>(a) True-edge coverage:</strong> &Phi;<sup>&star;</sup>(e) &ge; &tau; + &gamma;, &forall; e &isin; E.</li>
-                  <li><strong>(b) Non-edge suppression:</strong> &Phi;<sup>&star;</sup>(e) &le; &tau; &minus; &gamma;, &forall; e &notin; E (including reverse edges).</li>
-                  <li><strong>(c) Estimation accuracy:</strong> max<sub>e</sub> |&Phi;&#770;(e) &minus; &Phi;<sup>&star;</sup>(e)| &lt; &gamma;.</li>
-                </ul>
-              </div>
-
-              <div class="theorem-card">
-                <h3>Theorem 1: Exact DAG Recovery Without True-Chain Recovery</h3>
-                <p>
-                  If the recovered components are (&tau;, &gamma;) edge-separating for the true DAG G = (V, E), then thresholding the aggregated edge weights at &tau; recovers the exact true edge set:
-                </p>
-                <div class="eq-box" style="margin:10px 0;">
-                  E&#770;<sub>&tau;</sub> := { e : &Phi;&#770;(e) &gt; &tau; } = E
+          <div class="theorem-grid">
+            <div class="theorem-card">
+              <h3>Definition 1 · \((\tau,\gamma)\) edge-separation</h3>
+              <p>For each directed pair \(e=(u,v)\), the aggregated confidence is</p>
+              <div class="eq-box" role="region" aria-label="Aggregated edge confidence" tabindex="0">
+                <div class="eq-math">
+                  <div>\(\displaystyle \widehat\Phi(e)=\widehat\delta(e)=\sum_{m=1}^M\widehat\delta_m(e)\)</div>
+                  <div>\(\displaystyle \widehat\delta_m(e)=
+                    \left[\widehat\phi_m^{(\mathrm{II})}(u)-\widehat\phi_m^{(\mathrm{II})}(v)\right]_+
+                    \allowbreak{}\,\mathbf{1}[e\in\widehat E_m].\)</div>
                 </div>
-                <p style="margin-bottom:0;">
-                  Moreover, since E is acyclic, the thresholded graph is already a valid DAG and any subsequent MWFAS step leaves it completely unchanged.
-                </p>
               </div>
+              <p>For the graph \(G=(V,E)\), the recovered components are \((\tau,\gamma)\) edge-separating if there are \(\tau\ge 0\), \(\gamma>0\), and \(\Phi^\star\colon V\times V\to\mathbb{R}_+\) satisfying all three conditions.</p>
+              <ul>
+                <li><strong>True-edge coverage.</strong> \(\Phi^\star(e)\ge\tau+\gamma\) for all \(e\in E\).</li>
+                <li><strong>Non-edge suppression.</strong> \(\Phi^\star(e)\le\tau-\gamma\) for all \(e\notin E\), including reverse edges.</li>
+                <li><strong>Estimation accuracy.</strong> \(\max_e\lvert\widehat\Phi(e)-\Phi^\star(e)\rvert&lt;\gamma\).</li>
+              </ul>
             </div>
+
+            <div class="theorem-card">
+              <h3>Theorem 1 · Exact DAG recovery</h3>
+              <p>If the recovered components are \((\tau,\gamma)\) edge-separating for the true DAG \(G=(V,E)\), thresholding the aggregated edge weights at \(\tau\) recovers the true edge set.</p>
+              <div class="eq-box" role="region" aria-label="Exact recovery by thresholding" tabindex="0">
+                \[
+                  \widehat E_\tau := \{e\mid \widehat\Phi(e)>\tau\}=E .
+                \]
+              </div>
+              <p>Since \(E\) is acyclic, the thresholded graph is already a DAG. The theorem holds even when the underlying chains are only partially recovered.</p>
+            </div>
+          </div>
         </details>
       </div>
     </section>
@@ -461,6 +510,8 @@
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.js" integrity="sha384-a1WQdjRj162i159OYq041X6I4K8NenkrI09LlPmiHg0YOb7CR+wJOraXwK9abpnE" crossorigin="anonymous"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/contrib/auto-render.min.js" integrity="sha384-bjyGPfbij8/NDKJhSGZNP/khQVgtHUE5exjm4Ydllo42FwIgYsdLO2lXGmRBf5Mz" crossorigin="anonymous"></script>
   <script defer src="qr.js"></script>
   <script defer src="app.js"></script>
 </body>
